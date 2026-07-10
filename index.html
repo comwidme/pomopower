@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PomoPower - 최강 포모도로 타이머</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons for beautiful visual feedback -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        themeRed: {
+                            50: '#fff1f2',
+                            100: '#ffe4e6',
+                            500: '#f43f5e',
+                            600: '#e11d48',
+                            950: '#4c0519',
+                        },
+                        themeGreen: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#10b981',
+                            600: '#059669',
+                            950: '#022c22',
+                        }
+                    },
+                    boxShadow: {
+                        'glow-red': '0 0 25px -5px rgba(244, 63, 94, 0.4)',
+                        'glow-green': '0 0 25px -5px rgba(16, 185, 129, 0.4)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Smooth transitions for theme switching */
+        .theme-transition {
+            transition: background-color 0.8s cubic-bezier(0.4, 0, 0.2, 1), 
+                        border-color 0.8s cubic-bezier(0.4, 0, 0.2, 1), 
+                        color 0.3s ease, 
+                        box-shadow 0.5s ease;
+        }
+        
+        /* Custom scrollbar for beautiful lists */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.25);
+        }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 font-sans min-h-screen flex flex-col justify-between overflow-x-hidden theme-transition selection:bg-rose-500/30">
+
+    <!-- App Header -->
+    <header class="w-full max-w-5xl mx-auto px-6 py-5 flex justify-between items-center z-10">
+        <div class="flex items-center space-x-3.5 group cursor-pointer">
+            <div id="logo-icon-container" class="w-10 h-10 rounded-xl bg-gradient-to-tr from-rose-500 to-orange-500 flex items-center justify-center shadow-lg shadow-rose-500/20 transform group-hover:rotate-12 transition-transform duration-300">
+                <i id="header-tomato-icon" class="fa-solid fa-apple-whole text-white text-lg"></i>
+            </div>
+            <div>
+                <span class="font-extrabold text-xl tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-zinc-100 to-zinc-400">PomoFlow</span>
+                <span class="text-[10px] block font-semibold text-zinc-500 tracking-widest uppercase">MVP Focus Edition</span>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-3">
+            <!-- Settings Toggle Button -->
+            <button onclick="toggleModal('settings-modal')" class="p-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800/60 hover:bg-zinc-800 hover:text-white transition-all flex items-center justify-center" title="타이머 설정">
+                <i class="fa-solid fa-sliders text-zinc-400 hover:text-white transition-colors"></i>
+            </button>
+            <!-- Info Toggle Button -->
+            <button onclick="toggleModal('info-modal')" class="p-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800/60 hover:bg-zinc-800 hover:text-white transition-all flex items-center justify-center" title="포모도로 가이드">
+                <i class="fa-solid fa-circle-info text-zinc-400 hover:text-white transition-colors"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow w-full max-w-5xl mx-auto px-4 md:px-6 py-4 flex flex-col lg:grid lg:grid-cols-12 gap-6 items-center justify-center">
+        
+        <!-- Left Column: Timer & Controls (ColSpan 7) -->
+        <div class="lg:col-span-7 w-full flex flex-col items-center justify-center space-y-6">
+            
+            <!-- Mode Switcher Card -->
+            <div class="w-full max-w-md bg-zinc-900/40 backdrop-blur-xl border border-zinc-800/50 rounded-2xl p-1.5 flex justify-between space-x-1">
+                <button onclick="setMode('focus')" id="btn-mode-focus" class="flex-1 py-2.5 rounded-xl font-semibold text-sm transition-all duration-300 flex items-center justify-center gap-2 bg-rose-500/10 text-rose-400 shadow-sm border border-rose-500/20">
+                    <i class="fa-solid fa-brain text-xs"></i>집중 세션
+                </button>
+                <button onclick="setMode('break')" id="btn-mode-break" class="flex-1 py-2.5 rounded-xl font-semibold text-sm transition-all duration-300 flex items-center justify-center gap-2 text-zinc-400 hover:text-zinc-200">
+                    <i class="fa-solid fa-mug-hot text-xs"></i>짧은 휴식
+                </button>
+            </div>
+
+            <!-- Central Glassmorphism Timer Ring -->
+            <div id="timer-box" class="relative w-72 h-72 md:w-80 md:h-80 rounded-full flex items-center justify-center bg-zinc-900/50 backdrop-blur-xl border border-zinc-800/80 shadow-glow-red transition-all duration-700">
+                <!-- SVG Circular Progress Bar -->
+                <svg class="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 100 100">
+                    <!-- Background Circle track -->
+                    <circle cx="50" cy="50" r="44" fill="transparent" stroke="rgba(255,255,255,0.02)" stroke-width="3"></circle>
+                    <!-- Animated Progress Ring -->
+                    <circle id="progress-ring" class="transition-all duration-1000 ease-linear" cx="50" cy="50" r="44" fill="transparent" stroke="#f43f5e" stroke-width="3" stroke-dasharray="276.46" stroke-dashoffset="0" stroke-linecap="round"></circle>
+                </svg>
+
+                <!-- Inner Timer Content -->
+                <div class="z-10 text-center flex flex-col justify-center items-center">
+                    <span id="current-state-badge" class="px-3 py-1 rounded-full text-[10px] font-extrabold tracking-widest text-rose-400 bg-rose-500/10 border border-rose-500/20 uppercase mb-2">
+                        FOCUSING
+                    </span>
+                    <h1 id="timer-display" class="text-6xl md:text-7xl font-black tracking-tight text-white select-none tabular-nums font-mono drop-shadow-md">
+                        25:00
+                    </h1>
+                    <!-- Mini Task Subtitle -->
+                    <p id="timer-task-display" class="text-xs text-zinc-400 mt-2 max-w-[180px] truncate italic">
+                        선택된 할 일이 없습니다.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Controls Panel -->
+            <div class="flex flex-col items-center space-y-4 w-full max-w-sm">
+                <!-- Control Buttons Row -->
+                <div class="flex items-center justify-center space-x-4 w-full">
+                    <!-- Reset Button -->
+                    <button onclick="resetTimer()" class="w-12 h-12 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white border border-zinc-800/80 transition-all flex items-center justify-center shadow-lg active:scale-95" title="다시 시작">
+                        <i class="fa-solid fa-arrow-rotate-left"></i>
+                    </button>
+                    <!-- Main Start/Pause Button (Dynamic Theme colors) -->
+                    <button onclick="toggleTimer()" id="btn-play" class="w-40 h-14 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-lg tracking-wide shadow-lg shadow-rose-500/20 hover:shadow-rose-600/30 flex items-center justify-center gap-3 transition-all transform active:scale-95">
+                        <i class="fa-solid fa-play"></i> 시작하기
+                    </button>
+                    <!-- Skip Button -->
+                    <button onclick="skipTimer()" class="w-12 h-12 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white border border-zinc-800/80 transition-all flex items-center justify-center shadow-lg active:scale-95" title="건너뛰기">
+                        <i class="fa-solid fa-forward"></i>
+                    </button>
+                </div>
+
+                <!-- Web Audio Synth Ambient Noise Toggle Bar -->
+                <div class="flex items-center justify-between w-full bg-zinc-900/30 border border-zinc-800/40 rounded-xl p-3 mt-2">
+                    <div class="flex items-center space-x-2.5">
+                        <div class="w-2.5 h-2.5 rounded-full bg-zinc-500 animate-pulse" id="ambient-indicator"></div>
+                        <span class="text-xs text-zinc-400 font-medium">몰입 백색 소음 (시뮬레이터)</span>
+                    </div>
+                    <button onclick="toggleAmbientNoise()" id="btn-ambient" class="px-3 py-1.5 rounded-lg bg-zinc-800 text-xs text-zinc-300 font-semibold hover:bg-zinc-700 border border-zinc-700/50 transition-all flex items-center gap-1.5">
+                        <i class="fa-solid fa-volume-xmark"></i> 켜기
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right Column: Focus Task To-Do & Daily Stats (ColSpan 5) -->
+        <div class="lg:col-span-5 w-full flex flex-col space-y-6 self-start">
+            
+            <!-- Daily Stats Widget -->
+            <div class="w-full bg-zinc-900/30 border border-zinc-800/50 rounded-2xl p-5 backdrop-blur-md">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-sm font-bold text-zinc-300 tracking-wide flex items-center gap-2">
+                        <i class="fa-solid fa-chart-simple text-rose-500" id="stats-icon"></i>오늘의 포모도로 성취
+                    </h3>
+                    <button onclick="resetDailyStats()" class="text-[10px] text-zinc-500 hover:text-rose-400 font-semibold transition-colors">
+                        <i class="fa-solid fa-trash-can mr-1"></i>기록 초기화
+                    </button>
+                </div>
+                <!-- Grid Stats Counter -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-zinc-950/50 border border-zinc-800/60 rounded-xl p-4 flex flex-col">
+                        <span class="text-[10px] font-bold text-zinc-500 tracking-widest uppercase mb-1">집중 세션 완료</span>
+                        <div class="flex items-baseline space-x-1">
+                            <span id="stats-tomato-count" class="text-3xl font-extrabold text-rose-500 font-mono">0</span>
+                            <span class="text-xs text-zinc-400">개 완료</span>
+                        </div>
+                        <!-- Micro Tomato Grid -->
+                        <div id="tomato-visual-grid" class="flex flex-wrap gap-1 mt-2.5 min-h-[16px]">
+                            <span class="text-xs text-zinc-600 italic">아직 기록이 없습니다.</span>
+                        </div>
+                    </div>
+                    <div class="bg-zinc-950/50 border border-zinc-800/60 rounded-xl p-4 flex flex-col">
+                        <span class="text-[10px] font-bold text-zinc-500 tracking-widest uppercase mb-1">총 몰입 시간</span>
+                        <div class="flex items-baseline space-x-1">
+                            <span id="stats-total-time" class="text-3xl font-extrabold text-rose-500 font-mono">0</span>
+                            <span class="text-xs text-zinc-400">분</span>
+                        </div>
+                        <span class="text-[10px] text-zinc-500 mt-2.5" id="stats-equivalent">목표치 100분 중 0% 달성</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Focus To-Do Widget -->
+            <div class="w-full bg-zinc-900/30 border border-zinc-800/50 rounded-2xl p-5 backdrop-blur-md flex flex-col">
+                <h3 class="text-sm font-bold text-zinc-300 tracking-wide flex items-center gap-2 mb-3.5">
+                    <i class="fa-solid fa-list-check text-rose-500" id="todo-icon"></i>집중 목표 리스트
+                </h3>
+
+                <!-- Task Input form -->
+                <form onsubmit="addTask(event)" class="flex space-x-2 mb-4">
+                    <input type="text" id="task-input" placeholder="지금 집중할 목표를 작성하세요..." required
+                           class="flex-1 bg-zinc-950/80 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-rose-500/80 transition-all">
+                    <button type="submit" class="bg-zinc-800 hover:bg-zinc-700 text-white border border-zinc-700/50 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center">
+                        추가
+                    </button>
+                </form>
+
+                <!-- Tasks Listing Container -->
+                <div id="todo-list" class="space-y-2.5 max-h-[160px] overflow-y-auto pr-1">
+                    <!-- Tasks will populate dynamically here -->
+                    <div class="text-center py-6 border border-dashed border-zinc-800/50 rounded-xl" id="empty-todo-state">
+                        <i class="fa-regular fa-clipboard text-zinc-600 text-lg mb-1 block"></i>
+                        <span class="text-[11px] text-zinc-500 block">목표가 비어있습니다. 집중할 일을 채워보세요.</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Settings Drawer / Modal (Overlay) -->
+    <div id="settings-modal" class="fixed inset-0 bg-black/75 z-50 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300 backdrop-blur-sm">
+        <div class="bg-zinc-900 border border-zinc-800 w-full max-w-md mx-4 rounded-3xl p-6 shadow-2xl transform translate-y-4 transition-transform duration-300" id="settings-modal-card">
+            <div class="flex justify-between items-center mb-5 pb-3 border-b border-zinc-800">
+                <h4 class="text-base font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-rose-500"></i>시간 구성 커스터마이즈
+                </h4>
+                <button onclick="toggleModal('settings-modal')" class="text-zinc-400 hover:text-white text-sm">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-zinc-400 mb-1.5 uppercase tracking-wide">집중 시간 (분)</label>
+                    <input type="number" id="input-focus-time" min="1" max="180" value="25"
+                           class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-sm text-zinc-100 focus:outline-none focus:border-rose-500 transition-all font-mono">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-zinc-400 mb-1.5 uppercase tracking-wide">짧은 휴식 시간 (분)</label>
+                    <input type="number" id="input-break-time" min="1" max="60" value="5"
+                           class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-sm text-zinc-100 focus:outline-none focus:border-rose-500 transition-all font-mono">
+                </div>
+                <div class="pt-2">
+                    <label class="flex items-center space-x-3 cursor-pointer">
+                        <input type="checkbox" id="checkbox-auto-skip" class="w-4 h-4 rounded text-rose-500 focus:ring-0 bg-zinc-950 border-zinc-800">
+                        <span class="text-xs text-zinc-300 font-medium">세션 종료 시 자동으로 다음 모드로 넘어가기</span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-zinc-800 flex space-x-3">
+                <button onclick="toggleModal('settings-modal')" class="flex-1 py-3 rounded-xl bg-zinc-800 text-zinc-300 hover:bg-zinc-700 font-semibold text-xs transition-colors">
+                    취소
+                </button>
+                <button onclick="saveCustomTimes()" class="flex-1 py-3 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-semibold text-xs transition-colors">
+                    설정 적용
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Info Guide Modal -->
+    <div id="info-modal" class="fixed inset-0 bg-black/75 z-50 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300 backdrop-blur-sm">
+        <div class="bg-zinc-900 border border-zinc-800 w-full max-w-md mx-4 rounded-3xl p-6 shadow-2xl transform translate-y-4 transition-transform duration-300" id="info-modal-card">
+            <div class="flex justify-between items-center mb-4 pb-3 border-b border-zinc-800">
+                <h4 class="text-base font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-circle-info text-rose-500"></i>포모도로 테크닉이란?
+                </h4>
+                <button onclick="toggleModal('info-modal')" class="text-zinc-400 hover:text-white text-sm">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <div class="text-xs text-zinc-300 space-y-3.5 leading-relaxed">
+                <p>
+                    <strong>포모도로 기법(Pomodoro Technique)</strong>은 시간 관리 전문가 프란체스코 치릴로가 만든 최고의 생산성 향상 원칙입니다.
+                </p>
+                <div class="bg-zinc-950/60 border border-zinc-800/80 p-3.5 rounded-xl space-y-2">
+                    <div class="flex items-start gap-2">
+                        <span class="w-5 h-5 rounded-full bg-rose-500/10 text-rose-400 flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5">1</span>
+                        <p><strong>우선순위 설정:</strong> 할 일 목록에서 하나의 태스크를 정하고 집중 버튼을 누릅니다.</p>
+                    </div>
+                    <div class="flex items-start gap-2">
+                        <span class="w-5 h-5 rounded-full bg-rose-500/10 text-rose-400 flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5">2</span>
+                        <p><strong>25분 완전 몰입:</strong> 타이머가 도는 동안 스마트폰 확인, 소셜 네트워크 등 주의분산 요소를 완벽히 통제하고 집중합니다.</p>
+                    </div>
+                    <div class="flex items-start gap-2">
+                        <span class="w-5 h-5 rounded-full bg-rose-500/10 text-rose-400 flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5">3</span>
+                        <p><strong>5분 휴식:</strong> 시간이 완료되면 무조건 5분간 휴식을 취해 뇌의 에너지를 회복합니다.</p>
+                    </div>
+                </div>
+                <p class="text-zinc-400 italic">
+                    💡 이 세션을 4회 반복하고 나면 약 20~30분의 깊은 장기 휴식을 통해 번아웃을 완전히 방지할 수 있습니다.
+                </p>
+            </div>
+
+            <button onclick="toggleModal('info-modal')" class="mt-5 w-full py-3 rounded-xl bg-zinc-800 text-zinc-200 hover:bg-zinc-700 font-semibold text-xs transition-colors">
+                이해했습니다
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast Notification Element -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 bg-zinc-900 border border-zinc-800/80 shadow-2xl px-5 py-3.5 rounded-2xl flex items-center space-x-3 transform translate-y-20 opacity-0 transition-all duration-300">
+        <div id="toast-icon-bg" class="w-8 h-8 rounded-lg bg-rose-500/10 flex items-center justify-center text-rose-400">
+            <i id="toast-icon" class="fa-solid fa-bell"></i>
+        </div>
+        <div>
+            <span id="toast-text" class="text-xs font-semibold text-zinc-100">알림 메시지입니다.</span>
+        </div>
+    </div>
+
+    <!-- Footer Information -->
+    <footer class="w-full text-center py-5 border-t border-zinc-900/80 text-[10px] text-zinc-500 font-medium">
+        <p>© 2026 PomoFlow Pomodoro Timer. Designed for distraction-free peak productivity.</p>
+    </footer>
+
+    <script>
+        /* ==============================================
+         * WEB AUDIO SYNTHESIZER ENGINE (No External URLs)
+         * ============================================== */
+        let audioCtx = null;
+        let ambientSource = null;
+        let ambientGain = null;
+        let isAmbientPlaying = false;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        // Beautiful sound synthesis for chime alerts (Notification sound)
+        function playAlertSound(isFocusMode) {
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+                
+                // Mode transition alerts
+                if (isFocusMode) {
+                    // Start of focus: Uplifting synthetic chord (C4, E4, G4, C5)
+                    const notes = [261.63, 329.63, 392.00, 523.25];
+                    notes.forEach((freq, idx) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+                        
+                        gain.gain.setValueAtTime(0, now);
+                        gain.gain.linearRampToValueAtTime(0.12, now + idx * 0.1 + 0.05);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.6);
+                        
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now + idx * 0.1);
+                        osc.stop(now + idx * 0.1 + 0.7);
+                    });
+                } else {
+                    // Start of break: Soothing chime sequence (C5, G4, E4)
+                    const notes = [523.25, 392.00, 329.63];
+                    notes.forEach((freq, idx) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.15);
+                        
+                        gain.gain.setValueAtTime(0, now);
+                        gain.gain.linearRampToValueAtTime(0.15, now + idx * 0.15 + 0.05);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.15 + 0.8);
+                        
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now + idx * 0.15);
+                        osc.stop(now + idx * 0.15 + 0.9);
+                    });
+                }
+            } catch (err) {
+                console.warn("오디오 플레이 실패 (브라우저 정책 제한 등):", err);
+            }
+        }
+
+        // Ambient Brownian Noise Generator for focused environment (Rain-like noise)
+        function startAmbientNoise() {
+            try {
+                initAudio();
+                const bufferSize = 2 * audioCtx.sampleRate;
+                const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const output = noiseBuffer.getChannelData(0);
+                
+                let lastOut = 0.0;
+                for (let i = 0; i < bufferSize; i++) {
+                    const white = Math.random() * 2 - 1;
+                    // Lowpass filter equations to mimic brownish sound (deeper, warmer than white noise)
+                    output[i] = (lastOut + (0.02 * white)) / 1.02;
+                    lastOut = output[i];
+                    output[i] *= 3.5; // Gain compensation
+                }
+
+                ambientSource = audioCtx.createBufferSource();
+                ambientSource.buffer = noiseBuffer;
+                ambientSource.loop = true;
+
+                // Create a cozy deep filter for relaxing hum (400Hz cutoff)
+                const lowpassFilter = audioCtx.createBiquadFilter();
+                lowpassFilter.type = 'lowpass';
+                lowpassFilter.frequency.value = 450;
+
+                ambientGain = audioCtx.createGain();
+                ambientGain.gain.setValueAtTime(0.12, audioCtx.currentTime); // Subtle volume
+
+                ambientSource.connect(lowpassFilter);
+                lowpassFilter.connect(ambientGain);
+                ambientGain.connect(audioCtx.destination);
+
+                ambientSource.start(0);
+                isAmbientPlaying = true;
+                updateAmbientUI();
+            } catch (e) {
+                console.error("Ambient noise synthesis failed", e);
+            }
+        }
+
+        function stopAmbientNoise() {
+            if (ambientSource) {
+                try {
+                    ambientSource.stop();
+                    ambientSource.disconnect();
+                } catch(e){}
+                ambientSource = null;
+            }
+            isAmbientPlaying = false;
+            updateAmbientUI();
+        }
+
+        function toggleAmbientNoise() {
+            initAudio();
+            if (isAmbientPlaying) {
+                stopAmbientNoise();
+            } else {
+                startAmbientNoise();
+                showToast("🔊 몰입 백색 소음(깊은 빗소리 시뮬레이터)이 켜졌습니다.");
+            }
+        }
+
+        function updateAmbientUI() {
+            const btn = document.getElementById('btn-ambient');
+            const indicator = document.getElementById('ambient-indicator');
+            if (isAmbientPlaying) {
+                btn.innerHTML = `<i class="fa-solid fa-volume-high"></i> 끄기`;
+                btn.classList.remove('bg-zinc-800', 'text-zinc-300');
+                btn.classList.add('bg-rose-500/20', 'text-rose-400', 'border-rose-500/40');
+                indicator.classList.remove('bg-zinc-500');
+                indicator.classList.add('bg-rose-500');
+            } else {
+                btn.innerHTML = `<i class="fa-solid fa-volume-xmark"></i> 켜기`;
+                btn.classList.add('bg-zinc-800', 'text-zinc-300');
+                btn.classList.remove('bg-rose-500/20', 'text-rose-400', 'border-rose-500/40');
+                indicator.classList.add('bg-zinc-500');
+                indicator.classList.remove('bg-rose-500');
+            }
+        }
+
+        /* ==============================================
+         * CORE POMODORO APPLICATION STATE
+         * ============================================== */
+        let focusTime = 25; // in minutes
+        let breakTime = 5;  // in minutes
+        let currentMode = 'focus'; // 'focus' | 'break'
+        let timerSecondsLeft = focusTime * 60;
+        let totalDuration = focusTime * 60;
+        let timerInterval = null;
+        let isTicking = false;
+        let autoTransition = false;
+
+        // Daily Statistics Model (Stored in localStorage)
+        let stats = {
+            date: new Date().toLocaleDateString(),
+            completedFocusCount: 0,
+            totalMinutes: 0
+        };
+
+        // Tasks Model (Stored in localStorage)
+        let tasks = [];
+        let activeTaskId = null;
+
+        /* ==============================================
+         * APP INITIALIZATION
+         * ============================================== */
+        window.onload = function() {
+            loadStatsFromStorage();
+            loadTasksFromStorage();
+            loadSettingsFromStorage();
+            updateTimerDisplay();
+            updateProgressRing();
+            refreshTasksUI();
+            refreshStatsUI();
+        }
+
+        /* ==============================================
+         * TIMER FUNCTIONALITY (Logic Engine)
+         * ============================================== */
+        function setMode(mode) {
+            if (currentMode === mode) return;
+            currentMode = mode;
+            pauseTimer();
+            
+            // Adjust current countdown based on configuration
+            if (currentMode === 'focus') {
+                timerSecondsLeft = focusTime * 60;
+                totalDuration = focusTime * 60;
+            } else {
+                timerSecondsLeft = breakTime * 60;
+                totalDuration = breakTime * 60;
+            }
+            
+            applyThemeTransition();
+            updateTimerDisplay();
+            updateProgressRing();
+        }
+
+        function applyThemeTransition() {
+            const timerBox = document.getElementById('timer-box');
+            const stateBadge = document.getElementById('current-state-badge');
+            const btnPlay = document.getElementById('btn-play');
+            const progressRing = document.getElementById('progress-ring');
+            const statsIcon = document.getElementById('stats-icon');
+            const todoIcon = document.getElementById('todo-icon');
+            const logoIconContainer = document.getElementById('logo-icon-container');
+
+            if (currentMode === 'focus') {
+                // Focus styling
+                document.body.classList.replace('selection:bg-emerald-500/30', 'selection:bg-rose-500/30');
+                
+                timerBox.className = "relative w-72 h-72 md:w-80 md:h-80 rounded-full flex items-center justify-center bg-zinc-900/50 backdrop-blur-xl border border-zinc-800/80 shadow-glow-red transition-all duration-700";
+                
+                stateBadge.innerText = "FOCUSING";
+                stateBadge.className = "px-3 py-1 rounded-full text-[10px] font-extrabold tracking-widest text-rose-400 bg-rose-500/10 border border-rose-500/20 uppercase mb-2";
+                
+                btnPlay.className = "w-40 h-14 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-lg tracking-wide shadow-lg shadow-rose-500/20 hover:shadow-rose-600/30 flex items-center justify-center gap-3 transition-all transform active:scale-95";
+                
+                progressRing.setAttribute('stroke', '#f43f5e');
+
+                // Toggle tabs focus style
+                document.getElementById('btn-mode-focus').className = "flex-1 py-2.5 rounded-xl font-semibold text-sm transition-all duration-300 flex items-center justify-center gap-2 bg-rose-500/10 text-rose-400 border border-rose-500/20 shadow-sm";
+                document.getElementById('btn-mode-break').className = "flex-1 py-2.5 rounded-xl font-semibold text-sm transition-all duration-300 flex items-center justify-center gap-2 text-zinc-400 hover:text-zinc-200";
+                
+                statsIcon.className = "fa-solid fa-chart-simple text-rose-500";
+                todoIcon.className = "fa-solid fa-list-check text-rose-500";
+                
+                logoIconContainer.className = "w-10 h-10 rounded-xl bg-gradient-to-tr from-rose-500 to-orange-500 flex items-center justify-center shadow-lg shadow-rose-500/20 transform group-hover:rotate-12 transition-transform duration-300";
+            } else {
+                // Break styling
+                document.body.classList.replace('selection:bg-rose-500/30', 'selection:bg-emerald-500/30');
+                
+                timerBox.className = "relative w-72 h-72 md:w-80 md:h-80 rounded-full flex items-center justify-center bg-zinc-900/50 backdrop-blur-xl border border-zinc-800/80 shadow-glow-green transition-all duration-700";
+                
+                stateBadge.innerText = "REST TIME";
+                stateBadge.className = "px-3 py-1 rounded-full text-[10px] font-extrabold tracking-widest text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 uppercase mb-2";
+                
+                btnPlay.className = "w-40 h-14 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-lg tracking-wide shadow-lg shadow-emerald-500/20 hover:shadow-emerald-600/30 flex items-center justify-center gap-3 transition-all transform active:scale-95";
+                
+                progressRing.setAttribute('stroke', '#10b981');
+
+                // Toggle tabs break style
+                document.getElementById('btn-mode-break').className = "flex-1 py-2.5 rounded-xl font-semibold text-sm transition-all duration-300 flex items-center justify-center gap-2 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-sm";
+                document.getElementById('btn-mode-focus').className = "flex-1 py-2.5 rounded-xl font-semibold text-sm transition-all duration-300 flex items-center justify-center gap-2 text-zinc-400 hover:text-zinc-200";
+                
+                statsIcon.className = "fa-solid fa-chart-simple text-emerald-500";
+                todoIcon.className = "fa-solid fa-list-check text-emerald-500";
+                
+                logoIconContainer.className = "w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-500 flex items-center justify-center shadow-lg shadow-emerald-500/20 transform group-hover:rotate-12 transition-transform duration-300";
+            }
+            updateTimerBtn();
+        }
+
+        function toggleTimer() {
+            initAudio(); // Required to start AudioContext on human interaction
+            if (isTicking) {
+                pauseTimer();
+            } else {
+                startTimer();
+            }
+        }
+
+        function startTimer() {
+            if (isTicking) return;
+            isTicking = true;
+            updateTimerBtn();
+            
+            timerInterval = setInterval(() => {
+                if (timerSecondsLeft > 0) {
+                    timerSecondsLeft--;
+                    updateTimerDisplay();
+                    updateProgressRing();
+                } else {
+                    handleSessionComplete();
+                }
+            }, 1000);
+            
+            showToast(currentMode === 'focus' ? "🔥 집중 시간입니다! 끝까지 몰입해 봅시다." : "☕ 꿀맛 같은 휴식 시간입니다. 몸을 늘어지게 풀어주세요.");
+        }
+
+        function pauseTimer() {
+            if (!isTicking) return;
+            isTicking = false;
+            clearInterval(timerInterval);
+            updateTimerBtn();
+            showToast("⏸️ 타이머가 일시 정지되었습니다.");
+        }
+
+        function resetTimer() {
+            pauseTimer();
+            timerSecondsLeft = (currentMode === 'focus' ? focusTime : breakTime) * 60;
+            updateTimerDisplay();
+            updateProgressRing();
+            showToast("🔄 세션 타이머가 원상태로 초기화되었습니다.");
+        }
+
+        function skipTimer() {
+            pauseTimer();
+            if (currentMode === 'focus') {
+                setMode('break');
+            } else {
+                setMode('focus');
+            }
+            showToast("⏭️ 다음 모드로 즉시 건너뛰었습니다.");
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timerSecondsLeft / 60);
+            const seconds = timerSecondsLeft % 60;
+            const textValue = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            document.getElementById('timer-display').innerText = textValue;
+            
+            // Mirror current countdown to Browser Title bar for utility
+            document.title = `(${textValue}) PomoFlow - 몰입형 타이머`;
+        }
+
+        function updateProgressRing() {
+            const ring = document.getElementById('progress-ring');
+            const circumference = 2 * Math.PI * 44; // 276.46
+            
+            if (totalDuration <= 0) return;
+            const progress = (totalDuration - timerSecondsLeft) / totalDuration;
+            const offset = circumference * (1 - progress);
+            
+            ring.style.strokeDasharray = `${circumference}`;
+            ring.style.strokeDashoffset = `${offset}`;
+        }
+
+        function updateTimerBtn() {
+            const btnPlay = document.getElementById('btn-play');
+            if (isTicking) {
+                btnPlay.innerHTML = `<i class="fa-solid fa-pause"></i> 일시정지`;
+            } else {
+                btnPlay.innerHTML = `<i class="fa-solid fa-play"></i> 시작하기`;
+            }
+        }
+
+        function handleSessionComplete() {
+            pauseTimer();
+            
+            // Synths a soothing audio sound matching current transition
+            playAlertSound(currentMode === 'break'); // If break completes, play focus alert, and vice-versa
+            
+            if (currentMode === 'focus') {
+                // Focus finished -> Record statistics
+                stats.completedFocusCount += 1;
+                stats.totalMinutes += focusTime;
+                saveStatsToStorage();
+                refreshStatsUI();
+
+                // If an active task is selected, mark progress or tick count (optional detail)
+                if (activeTaskId) {
+                    incrementTaskPomos(activeTaskId);
+                }
+
+                showToast("🎉 멋집니다! 포모도로 1세션을 완전히 마쳤습니다.");
+                
+                // Switch mode
+                if (autoTransition) {
+                    setMode('break');
+                    startTimer();
+                } else {
+                    setMode('break');
+                }
+            } else {
+                // Break finished
+                showToast("💪 휴식이 끝났습니다! 새로운 집중을 위해 달려볼까요?");
+                
+                if (autoTransition) {
+                    setMode('focus');
+                    startTimer();
+                } else {
+                    setMode('focus');
+                }
+            }
+        }
+
+        /* ==============================================
+         * FOCUS TO-DO & TASK MANAGEMENT
+         * ============================================== */
+        function loadTasksFromStorage() {
+            const local = localStorage.getItem('pomoflow_tasks');
+            if (local) {
+                tasks = JSON.parse(local);
+            } else {
+                tasks = [];
+            }
+            // Check if there is an active task
+            const activeId = localStorage.getItem('pomoflow_active_task_id');
+            if (activeId) activeTaskId = activeId;
+        }
+
+        function saveTasksToStorage() {
+            localStorage.setItem('pomoflow_tasks', JSON.stringify(tasks));
+            if (activeTaskId) {
+                localStorage.setItem('pomoflow_active_task_id', activeTaskId);
+            } else {
+                localStorage.removeItem('pomoflow_active_task_id');
+            }
+        }
+
+        function addTask(event) {
+            event.preventDefault();
+            const input = document.getElementById('task-input');
+            const title = input.value.trim();
+            if (!title) return;
+
+            const newTask = {
+                id: 'task_' + Date.now(),
+                title: title,
+                completed: false,
+                pomosEarned: 0
+            };
+
+            tasks.push(newTask);
+            
+            // Set as active task automatically if there's no active task
+            if (!activeTaskId) {
+                activeTaskId = newTask.id;
+            }
+
+            input.value = '';
+            saveTasksToStorage();
+            refreshTasksUI();
+            updateTimerDisplayWithTask();
+            showToast("📝 새로운 집중 목표가 추가되었습니다.");
+        }
+
+        function toggleTaskCompleted(id) {
+            tasks = tasks.map(t => {
+                if (t.id === id) {
+                    t.completed = !t.completed;
+                    if (t.completed && activeTaskId === id) {
+                        // If current active task is finished, clear active state
+                        activeTaskId = null;
+                    }
+                }
+                return t;
+            });
+            saveTasksToStorage();
+            refreshTasksUI();
+            updateTimerDisplayWithTask();
+        }
+
+        function deleteTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            if (activeTaskId === id) {
+                activeTaskId = tasks.length > 0 ? tasks[0].id : null;
+            }
+            saveTasksToStorage();
+            refreshTasksUI();
+            updateTimerDisplayWithTask();
+            showToast("🗑️ 목표를 삭제했습니다.");
+        }
+
+        function selectTask(id) {
+            const clickedTask = tasks.find(t => t.id === id);
+            if (clickedTask && !clickedTask.completed) {
+                activeTaskId = id;
+                saveTasksToStorage();
+                refreshTasksUI();
+                updateTimerDisplayWithTask();
+                showToast(`🎯 현재 목표: [${clickedTask.title}]`);
+            }
+        }
+
+        function incrementTaskPomos(id) {
+            tasks = tasks.map(t => {
+                if (t.id === id) {
+                    t.pomosEarned += 1;
+                }
+                return t;
+            });
+            saveTasksToStorage();
+            refreshTasksUI();
+        }
+
+        function updateTimerDisplayWithTask() {
+            const display = document.getElementById('timer-task-display');
+            if (activeTaskId) {
+                const active = tasks.find(t => t.id === activeTaskId);
+                if (active) {
+                    display.innerText = `집중 대상: ${active.title}`;
+                    display.classList.remove('text-zinc-500', 'italic');
+                    display.classList.add('text-rose-400', 'font-medium');
+                    return;
+                }
+            }
+            display.innerText = "선택된 할 일이 없습니다.";
+            display.classList.add('text-zinc-400', 'italic');
+            display.classList.remove('text-rose-400', 'font-medium');
+        }
+
+        function refreshTasksUI() {
+            const listContainer = document.getElementById('todo-list');
+            const emptyState = document.getElementById('empty-todo-state');
+            
+            if (tasks.length === 0) {
+                emptyState.style.display = 'block';
+                // Clean the list items
+                const items = listContainer.querySelectorAll('.task-item');
+                items.forEach(el => el.remove());
+                return;
+            }
+
+            emptyState.style.display = 'none';
+            
+            // Clean previous
+            const existingItems = listContainer.querySelectorAll('.task-item');
+            existingItems.forEach(el => el.remove());
+
+            tasks.forEach(task => {
+                const isActive = activeTaskId === task.id;
+                const activeClass = isActive ? 'border-rose-500/50 bg-rose-500/5' : 'border-zinc-800 bg-zinc-950/40';
+
+                const html = `
+                    <div class="task-item flex items-center justify-between p-3 border rounded-xl ${activeClass} hover:border-zinc-700/80 transition-all duration-200 group">
+                        <div class="flex items-center space-x-3 overflow-hidden flex-1" onclick="selectTask('${task.id}')">
+                            <button onclick="event.stopPropagation(); toggleTaskCompleted('${task.id}')" class="w-5 h-5 rounded-md flex items-center justify-center transition-all border ${task.completed ? 'bg-zinc-800 border-zinc-700 text-rose-500' : 'border-zinc-700 hover:border-rose-500/80 text-transparent'}">
+                                <i class="fa-solid fa-check text-[10px]"></i>
+                            </button>
+                            <span class="text-xs truncate cursor-pointer ${task.completed ? 'line-through text-zinc-500' : 'text-zinc-200 font-medium'}">
+                                ${task.title}
+                            </span>
+                        </div>
+                        <div class="flex items-center space-x-2.5 ml-2 shrink-0">
+                            <!-- Tomato counts for this specific task -->
+                            ${task.pomosEarned > 0 ? `
+                                <div class="flex items-center space-x-1 px-1.5 py-0.5 rounded bg-rose-500/10 text-[10px] font-bold text-rose-400">
+                                    <i class="fa-solid fa-apple-whole text-[9px]"></i>
+                                    <span>${task.pomosEarned}</span>
+                                </div>
+                            ` : ''}
+                            
+                            <button onclick="event.stopPropagation(); deleteTask('${task.id}')" class="text-zinc-600 hover:text-red-400 p-1 rounded transition-colors" title="삭제">
+                                <i class="fa-solid fa-trash-can text-[11px]"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                listContainer.insertAdjacentHTML('beforeend', html);
+            });
+        }
+
+        /* ==============================================
+         * STATS & ACHIEVEMENTS SYSTEM
+         * ============================================== */
+        function loadStatsFromStorage() {
+            const todayStr = new Date().toLocaleDateString();
+            const local = localStorage.getItem('pomoflow_stats');
+            if (local) {
+                const parsed = JSON.parse(local);
+                // Check if recorded stats belong to today. If not, start new daily stats.
+                if (parsed.date === todayStr) {
+                    stats = parsed;
+                } else {
+                    stats = {
+                        date: todayStr,
+                        completedFocusCount: 0,
+                        totalMinutes: 0
+                    };
+                    saveStatsToStorage();
+                }
+            }
+        }
+
+        function saveStatsToStorage() {
+            localStorage.setItem('pomoflow_stats', JSON.stringify(stats));
+        }
+
+        function resetDailyStats() {
+            if (confirm("오늘 하루 쌓인 집중 기록을 정말 전부 초기화할까요?")) {
+                stats.completedFocusCount = 0;
+                stats.totalMinutes = 0;
+                saveStatsToStorage();
+                refreshStatsUI();
+                showToast("📊 오늘의 성취 기록이 초기화되었습니다.");
+            }
+        }
+
+        function refreshStatsUI() {
+            document.getElementById('stats-tomato-count').innerText = stats.completedFocusCount;
+            document.getElementById('stats-total-time').innerText = stats.totalMinutes;
+            
+            // Progress percentage toward target (MVP Daily target: 100 minutes)
+            const dailyGoal = 100;
+            const percentage = Math.min(Math.round((stats.totalMinutes / dailyGoal) * 100), 100);
+            document.getElementById('stats-equivalent').innerText = `목표치 ${dailyGoal}분 중 ${percentage}% 달성`;
+
+            // Draw Tomato Grid icons (MVP Visual representation)
+            const grid = document.getElementById('tomato-visual-grid');
+            grid.innerHTML = '';
+            
+            if (stats.completedFocusCount === 0) {
+                grid.innerHTML = '<span class="text-[11px] text-zinc-600 italic">아직 채워진 토마토가 없습니다.</span>';
+            } else {
+                for (let i = 0; i < stats.completedFocusCount; i++) {
+                    const span = document.createElement('span');
+                    span.className = "text-sm text-rose-500 animate-bounce transition-transform hover:scale-125";
+                    span.innerHTML = '<i class="fa-solid fa-apple-whole"></i>';
+                    grid.appendChild(span);
+                }
+            }
+        }
+
+        /* ==============================================
+         * CUSTOMIZATION / SETTINGS ACTIONS
+         * ============================================== */
+        function loadSettingsFromStorage() {
+            const savedFocus = localStorage.getItem('pomoflow_setting_focus');
+            const savedBreak = localStorage.getItem('pomoflow_setting_break');
+            const savedAuto = localStorage.getItem('pomoflow_setting_auto');
+
+            if (savedFocus) focusTime = parseInt(savedFocus);
+            if (savedBreak) breakTime = parseInt(savedBreak);
+            if (savedAuto) autoTransition = savedAuto === 'true';
+
+            // Sync with settings Modal inputs
+            document.getElementById('input-focus-time').value = focusTime;
+            document.getElementById('input-break-time').value = breakTime;
+            document.getElementById('checkbox-auto-skip').checked = autoTransition;
+
+            // Update countdown parameters
+            timerSecondsLeft = (currentMode === 'focus' ? focusTime : breakTime) * 60;
+            totalDuration = (currentMode === 'focus' ? focusTime : breakTime) * 60;
+        }
+
+        function saveCustomTimes() {
+            const inputFocus = parseInt(document.getElementById('input-focus-time').value);
+            const inputBreak = parseInt(document.getElementById('input-break-time').value);
+            const inputAuto = document.getElementById('checkbox-auto-skip').checked;
+
+            if (isNaN(inputFocus) || inputFocus < 1 || isNaN(inputBreak) || inputBreak < 1) {
+                alert("올바른 시간 값을 지정해 주세요 (최소 1분 이상)");
+                return;
+            }
+
+            focusTime = inputFocus;
+            breakTime = inputBreak;
+            autoTransition = inputAuto;
+
+            localStorage.setItem('pomoflow_setting_focus', focusTime);
+            localStorage.setItem('pomoflow_setting_break', breakTime);
+            localStorage.setItem('pomoflow_setting_auto', autoTransition);
+
+            // Re-sync current timer
+            resetTimer();
+            toggleModal('settings-modal');
+            showToast("⚙️ 새로운 시간 구성이 완벽하게 적용되었습니다!");
+        }
+
+        /* ==============================================
+         * INTERACTIVE MODAL & UI ANIMATION ENGINE
+         * ============================================== */
+        function toggleModal(modalId) {
+            const modal = document.getElementById(modalId);
+            const card = document.getElementById(`${modalId}-card`);
+            
+            if (modal.classList.contains('opacity-0')) {
+                // Open Transition
+                modal.classList.remove('opacity-0', 'pointer-events-none');
+                modal.classList.add('opacity-100');
+                card.classList.remove('translate-y-4');
+                card.classList.add('translate-y-0');
+            } else {
+                // Close Transition
+                modal.classList.add('opacity-0', 'pointer-events-none');
+                modal.classList.remove('opacity-100');
+                card.classList.remove('translate-y-0');
+                card.classList.add('translate-y-4');
+            }
+        }
+
+        // Toast engine logic
+        let toastTimeout = null;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const text = document.getElementById('toast-text');
+            const toastIconBg = document.getElementById('toast-icon-bg');
+            const toastIcon = document.getElementById('toast-icon');
+
+            // Dynamic Styling based on current active mode inside toast
+            if (currentMode === 'focus') {
+                toastIconBg.className = "w-8 h-8 rounded-lg bg-rose-500/10 flex items-center justify-center text-rose-400 shrink-0";
+                toastIcon.className = "fa-solid fa-brain";
+            } else {
+                toastIconBg.className = "w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400 shrink-0";
+                toastIcon.className = "fa-solid fa-mug-hot";
+            }
+
+            text.innerText = message;
+            
+            // Pop Toast up
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            if (toastTimeout) clearTimeout(toastTimeout);
+            
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
